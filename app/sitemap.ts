@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { getBlogPosts } from "@/lib/blog.server";
 import { getCompanies } from "@/lib/case-studies";
-import { getMobileApps } from "@/lib/mobile-apps";
 import { getSiteUrl } from "@/lib/site";
+import { YEARLING_PATH } from "@/lib/yearling";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = getSiteUrl();
@@ -17,18 +17,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   );
 
-  const mobileEntries = getMobileApps().map((app) => ({
-    url: `${base}/mobile/${app.id}`,
-    lastModified,
-    changeFrequency: "monthly" as const,
-    priority: 0.7,
-  }));
-
   const blogEntries = getBlogPosts().map((post) => ({
     url: `${base}/blog/${post.slug}`,
     lastModified: post.date ? new Date(post.date) : lastModified,
     changeFrequency: "monthly" as const,
     priority: 0.6,
+  }));
+
+  const yearlingEntries = ["", "/privacy", "/support"].map((page) => ({
+    url: `${base}${YEARLING_PATH}${page}`,
+    lastModified,
+    changeFrequency: "monthly" as const,
+    priority: page ? 0.3 : 0.7,
   }));
 
   return [
@@ -44,8 +44,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    ...yearlingEntries,
     ...workEntries,
-    ...mobileEntries,
     ...blogEntries,
   ];
 }

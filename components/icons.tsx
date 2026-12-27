@@ -113,3 +113,22 @@ export function ImageIcon({ className = "size-3.5" }: IconProps) {
     </svg>
   );
 }
+
+export function ShareIcon({ className = "size-3.5" }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M8 10V2" />
+      <path d="M5.25 4.5 8 1.75l2.75 2.75" />
+      <path d="M5 7H3.25v7h9.5V7H11" />
+    </svg>
+  );
+}
