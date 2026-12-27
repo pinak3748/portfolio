@@ -2,15 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { AppDescription, ShareButton } from "@/components/app-listing";
-import { RedirectIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
 import { absoluteUrl, createPageMetadata } from "@/lib/metadata";
-import {
-  APPLE_TERMS_URL,
-  getYearlingText,
-  YEARLING_PATH,
-  yearling,
-} from "@/lib/yearling";
+import { getYearlingText, YEARLING_PATH, yearling } from "@/lib/yearling";
 
 export const metadata: Metadata = createPageMetadata({
   title: yearling.name,
@@ -176,15 +170,9 @@ export default function YearlingPage() {
           >
             Support
           </Link>
-          <a
-            href={APPLE_TERMS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className={footerLinkClassName}
-          >
+          <Link href={`${YEARLING_PATH}/terms`} className={footerLinkClassName}>
             Terms of Use
-            <RedirectIcon />
-          </a>
+          </Link>
         </nav>
       </main>
     </>

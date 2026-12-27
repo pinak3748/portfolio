@@ -24,12 +24,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
-  const yearlingEntries = ["", "/privacy", "/support"].map((page) => ({
-    url: `${base}${YEARLING_PATH}${page}`,
-    lastModified,
-    changeFrequency: "monthly" as const,
-    priority: page ? 0.3 : 0.7,
-  }));
+  const yearlingEntries = ["", "/privacy", "/support", "/terms"].map(
+    (page) => ({
+      url: `${base}${YEARLING_PATH}${page}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: page ? 0.3 : 0.7,
+    }),
+  );
 
   return [
     {

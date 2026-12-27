@@ -5,8 +5,6 @@ import "server-only";
 const CONTENT_DIR = path.join(process.cwd(), "content/yearling");
 
 export const YEARLING_PATH = "/yearling";
-export const APPLE_TERMS_URL =
-  "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 
 export const yearling = {
   name: "Yearling: Baby Photo Video",
@@ -49,7 +47,12 @@ export const yearling = {
 };
 
 export function getYearlingText(
-  file: "description.txt" | "whats-new.txt" | "privacy.mdx" | "support.mdx",
+  file:
+    | "description.txt"
+    | "whats-new.txt"
+    | "privacy.mdx"
+    | "support.mdx"
+    | "terms.mdx",
 ): string {
   return fs.readFileSync(path.join(CONTENT_DIR, file), "utf8").trim();
 }
