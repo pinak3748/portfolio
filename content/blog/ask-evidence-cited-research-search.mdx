@@ -1,0 +1,161 @@
+---
+title: "How we built cited search over 1,000+ research documents"
+description: "How documents are read, split, embedded and searched in the research tool we built with Education.org."
+date: "2026-12-27"
+tags: ["AI", "Case study"]
+---
+
+You're researching girls' education in one region. The studies exist somewhere. One is a scanned PDF you can't search, one is in a language you don't read, and one is buried in a repository that's hard to navigate. Something that should take minutes turns into days.
+
+Education.org had this problem across more than 1,000 papers, reports and government publications. In 2024 we started building [Ask Evidence](/work/education-org) with them. You type a question in plain words and get an answer with the research behind it.
+
+Most of the work sat underneath the question box: getting text out of the documents, deciding where to cut it, and choosing which few passages the model gets to read.
+
+## An answer without a source was no use to them
+
+Education.org's research feeds into decisions on education policy and development. When someone in that position gets an answer, the next thing they ask is which study says so. They need to open it, read the original findings and decide whether it applies.
+
+ChatGPT had already changed how people looked things up, so we had to ask why we'd build anything at all. It came down to what an off-the-shelf assistant couldn't do for them:
+
+- Work across the whole collection without anyone uploading files by hand
+- Read scanned and multilingual documents
+- Answer from the research itself, with references people could check
+- Stay current as new documents came in
+
+## If the pipeline can't read a document, the AI can't cite it
+
+Before anyone could ask a question, every document had to become readable text.
+
+| What we were dealing with | What we did |
+| --- | --- |
+| Research scattered across libraries, journals and open repositories | Brought it into one place, including scraping sources such as the World Bank and the African Education Database |
+| PDFs that were really just photos of pages | Ran OCR to turn the images into text |
+| Documents in many languages | Detected non-English content and translated it with DeepL, so one search covers everything |
+| Processing too heavy to run while a user waits | Moved it into background jobs |
+
+This is the path a single upload takes:
+
+![Diagram of the upload path: a document is checked for language, translated to English with DeepL if needed, turned into text, split into passages, embedded and stored in Qdrant, with every passage keeping its file name and document ID](/assets/blog/ingestion-pipeline.svg)
+
+The language check is a small classification step. On upload, GPT-4 gets the first 1,000 characters and answers one thing, true or false: is this mainly English? It's told to ignore the odd foreign name or phrase. If the answer is false, the document goes to DeepL before anything else touches it.
+
+Text comes out differently for each file type. PDFs go through a PDF parser and Word files through a library called Mammoth. Then line breaks and repeated spaces are collapsed, because PDF text tends to come out with a break at the end of every printed line.
+
+## Where you cut the text decides what search can find
+
+A 60-page report is too long to search as one item. Its meaning gets averaged out, and a question about teacher training has to compete with everything else in the file. So each document is split into passages, and each passage is searched on its own.
+
+We changed how we did this partway through:
+
+| | November 2024 | From February 2025 |
+| --- | --- | --- |
+| Passage size | 600 tokens, about 2,400 characters | 600 characters, about 100 words |
+| Overlap with the next one | 50 tokens | 50 characters |
+| Text the model sees from five passages | Up to about 12,000 characters | Up to 3,000 characters |
+
+A short passage is about one thing, so it matches a specific question better, and a reference to it points at a smaller piece of text. The cost is context. A 100-word passage can hold a finding and miss the sentence before it that says which country it's about.
+
+The overlap is there because the cut is made by length and can land in the middle of a sentence. Repeating the last 50 characters softens that, but it doesn't fix it. For reports with clear headings, splitting on sections first and on length second is the better default, with the section title kept on every passage.
+
+## What the embedding does, and the other kinds
+
+An embedding model turns a passage into a list of numbers that stands for its meaning. The question gets the same treatment, and search looks for the passages whose numbers point in the closest direction. That's how a question about "girls dropping out" can find a passage that says "female attrition".
+
+We used OpenAI's `text-embedding-ada-002`, which gives 1,536 numbers per passage, stored in Qdrant and compared by cosine similarity. That is one of three kinds you could pick from in late 2024:
+
+| Kind | What it's good at | What it misses |
+| --- | --- | --- |
+| Dense, such as ada-002: one list of numbers for the whole passage | The same idea in different words | Exact names, codes and years |
+| Sparse, such as BM25: a weight for each word, higher for rarer words | "SDG 4.1", "Malawi 2020", programme names | Different wording for the same thing |
+| Multi-vector, such as ColBERT: a list of numbers for every word | Fine detail in long questions | Little, but it takes far more storage |
+
+Language matters here too, and ada-002 is much better in English than across languages. On MIRACL, a multilingual search test, it averages 31.4, against 54.9 for OpenAI's `text-embedding-3-large`, which came out in January 2024. Translating every document into English first meant the library itself didn't depend on that.
+
+## How five passages get chosen
+
+For each question, Qdrant returns at most five passages, and only those scoring above 0.7.
+
+That cut-off is looser than it looks. ada-002 packs its scores into a narrow band near the top, and people have measured unrelated sentences at around 0.7. So the limit of five does most of the work, and the cut-off is a backstop. Newer models spread their scores lower, so if you change the model you have to set the number again.
+
+Passages from the same file are then joined together before the model sees them. Without that, one report that matched three times would look like three sources.
+
+In this version every document counts the same. A national education plan gets no more weight than a short brief if they score alike. If you want to change that, or catch the exact names that dense search misses, these are the steps to add, in this order. All of them were available by late 2024:
+
+![Diagram of search and ranking: a question goes to meaning search, which is what Ask Evidence uses, and optionally to keyword search; the two lists can be merged by rank and reranked before the top five passages are grouped by file and passed to GPT-4o](/assets/blog/search-and-ranking.svg)
+
+1. **Filter first.** Store country, year and document type with each passage, and narrow by those before searching. A question about Malawi shouldn't be scored against Iraq.
+2. **Add keyword search and merge the two lists.** Their scores aren't on the same scale, so merge by position. With reciprocal rank fusion, each list gives a passage `1 / (60 + rank)`. A passage that comes 1st in one list and 3rd in the other gets 0.032. One that comes 2nd in a single list gets 0.016. Qdrant has done this inside the database since version 1.10, in July 2024.
+3. **Rerank.** Take the top 30 or so and have a reranking model read each one next to the question. It's slower than comparing numbers, so it only runs on the short list.
+4. **Weight by type of evidence, last and lightly.** A small boost for a systematic review over an opinion piece can break a tie. A big one buries the right answer because it came from the wrong kind of document.
+
+Before adding any of them, write down 50 real questions and the document that should answer each one. Then count how often it shows up in the top five. Otherwise you're tuning by feel.
+
+## The link to the source had to survive every step
+
+The easy thing to lose along the way is where each passage came from, so we built source tracking in from the start. Every passage is stored with the name and ID of the file it came from. When a question brings a passage back, that ID comes with it. GPT-4o has to reply in a fixed JSON shape: the answer, a list of references with a file name and ID for each, and related questions. If the passages don't hold enough to answer, it's told to say so and return no references.
+
+![Diagram of one question: the search returns up to five passages from Qdrant, grouped by file with the file name and document ID attached, GPT-4o writes the answer from them, and the reader gets the answer with a reference that opens the source file](/assets/blog/question-to-answer.svg)
+
+And this is the same question on screen:
+
+![Ask Evidence answering "What is the role of NGOs in education policy?" with the source document listed above the answer and inline references in the text](/assets/blog/ask-evidence-answer.jpeg)
+
+For anyone building something similar, this is what we used:
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React |
+| Backend | Node.js, Express |
+| Search | Qdrant |
+| Metadata, accounts, usage | PostgreSQL on Amazon RDS |
+| Answers | GPT-4o |
+| Translation | DeepL API |
+| Files and hosting | Amazon S3, Docker, AWS |
+
+## The question doesn't have to be in English
+
+Translating the documents solves half of the language problem. The other half is the reader, who may not want to ask, or read, in English.
+
+So the answer follows the question. The model is told to write in whatever language it was asked in. Ask in French, and the search runs over the same English library, the model reads the English passages, and the answer comes back in French with its sources attached.
+
+![Diagram of the two language steps: reports in many languages are translated into one English library, and a question asked in French is answered in French from that library](/assets/blog/one-library-many-languages.svg)
+
+That meant one library to maintain. The weak spot is that the question is embedded as it was typed, so a French question is compared with English passages. Translating the question for the search, and keeping the original for the answer, is a cheap fix.
+
+## We tried to automate the judgment calls, then held back
+
+Answering questions was only one part of the researchers' work. They also screened every document against strict criteria for what to include, then coded it and pulled out the relevant information. Much of that was done by hand, so we tried automating it too.
+
+The models available at the time struggled with how much judgment it took. Run the same document through more than once and the result could change, and a research team can't use that.
+
+{/* TODO: add one real example of a document the model screened wrongly */}
+
+The two jobs also fail differently. A weak answer in Ask Evidence comes with a source you can open and check. A study that gets screened out by mistake just disappears, and nobody knows to go looking for it.
+
+We kept screening and coding at the pilot stage instead of shipping something researchers couldn't trust.
+
+## The researchers' tool became a public one
+
+Once the core worked, Ask Evidence went live on Education.org's website, open to people well beyond their own team. Popular topics help visitors who arrive without a question in mind, and related questions help them keep going.
+
+Behind it, researchers can add documents, which go through the same pipeline and become searchable. The organisation can also see what people are asking.
+
+{/* TODO: add the number of questions or users since launch */}
+
+A collection that was hard to use even internally can now be searched by anyone with a question.
+
+## How to check a pipeline like this
+
+Before comparing models, take one scanned PDF in a language you don't speak and check it at every step:
+
+1. Is the text right after OCR?
+2. Does it still mean the same thing after translation?
+3. Does a normal question bring it up in search?
+4. Does the answer reflect what the document says?
+5. Does the reference open the right document?
+
+The first "no" is where your work starts.
+
+---
+
+*Built at Ionio, as part of the team working with Education.org, 2024 to 2025. [See the project](/work/education-org).*

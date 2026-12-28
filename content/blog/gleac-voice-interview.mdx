@@ -1,0 +1,62 @@
+---
+title: "Replacing a mentor application form with a voice interview"
+description: "How GLEAC's interview for new mentors picks a topic from your LinkedIn, asks its questions, and decides when it's done."
+date: "2026-12-27"
+tags: ["Case study", "AI"]
+---
+
+About half the people who started the mentor application at [GLEAC](/work/gleac) never finished it. It asked them to sum up a career that was already on their LinkedIn, in text boxes, and it took the better part of an hour. The ones who did finish were evaluated by three people, and approval could take more than three weeks.
+
+GLEAC runs a network of over 1,000 mentors that companies and governments hire for advice. A growing share of its applications were pasted in from ChatGPT, which made it hard to tell if someone knew their subject.
+
+At Ionio we built a spoken interview they could take instead. This is how one goes, and what the code does along the way.
+
+## Four fields, then it reads your LinkedIn
+
+The page asks for your microphone before it asks for your name. Then you fill in your first name, last name, email and LinkedIn URL. That's all the typing.
+
+The server fetches your profile, keeps the parts it needs (mostly jobs, education, skills, projects and volunteer work) and has GPT-4o write a short summary of you. A voice reads the summary out next to a card with your name, company and role, and the page asks if it's correct. "No" takes you back to the form. If you don't click anything, the interview starts when the voice finishes.
+
+## The topic comes from GLEAC's own lessons
+
+In early February 2025, the prompt gave everyone the same topic: active listening. The questions could bend toward your industry, but the subject never changed.
+
+GLEAC has a library of short lessons it calls micro practices, and in the middle of that month we started picking the topic from there. The model turns your profile into two or three sentences about what you're good at. We search the library with each sentence and get up to five lessons back. Then we remove the duplicates, shuffle what's left and take the first lesson with at least four sections.
+
+Because of the shuffle, two people with near-identical careers can get different interviews. The whole lesson goes into the prompt along with your profile, and the interviewer opens by explaining it to you.
+
+## There's no code that picks the follow-up
+
+You press the spacebar (or click) to talk and press it again when you're done. Your words show up on screen as you speak. Then the server sends the model everything so far: the full conversation, your profile, the lesson and the same set of rules. It writes one message back.
+
+So a follow-up is just the model working from those rules with your last answer in front of it. It's told to comment on what you said in one sentence, then ask about a situation that fits your line of work. It's also told not to name any company from your profile.
+
+![Diagram of one interview turn: your spoken answer becomes text and joins the full conversation, your LinkedIn profile, the lesson and the rules, all of it goes to GPT-4o, the reply is saved to Postgres, and then either the next question is spoken or the interview ends](/assets/blog/voice-interview-turn.svg)
+
+When you press stop, the page keeps listening for another 700 milliseconds so it doesn't cut off your last words. At the start of February that wait was 300. The interviewer's captions start with the audio, but after that the page is guessing: a set delay for each word, extra for long ones, and a longer pause at each full stop.
+
+## The model says when it's over
+
+Every reply comes back in the same shape: the message, its number, how many messages the model expects in total, and a true or false for "this is the last one". The two numbers move the progress bar.
+
+When that last value is true, the server marks the interview complete and posts to Slack, and the page takes the mic button away. The closing message is written into the prompt, so everyone hears roughly the same goodbye.
+
+The limit on length is only in the prompt too. Nothing on the server counts turns, so if the model never says it's done, the interview keeps going for as long as you do. If you build one of these, put a hard stop in the code.
+
+## What gets saved is the transcript
+
+We write the transcript to Postgres after each reply, so if you close the tab halfway, GLEAC still has the answers you'd finished. A working copy, with your profile and the lesson, stays in Redis for a week after your last turn.
+
+Our code never stores the recording, so whoever reviews you can read what you said but can't hear how you said it. The database has no field for the lesson either. Once the Redis copy expires, you can only tell which one someone got from the introduction, where the interviewer is told to say the title.
+
+## Most people pick the interview
+
+Applying now takes under ten minutes. GLEAC's founder, Sallyann Della Casa, says intake has gone up 100%. The written form is still there for anyone who wants it, and 70% of applicants choose the voice interview.
+
+It's also harder to paste your way through. You don't know the topic until the interview starts, and each question is written after your last answer.
+
+If you have a long form of your own, start by crossing out every field you could fill in from a single link. Then look at what's left and see which questions you'd rather answer by talking.
+
+---
+
+*Built at Ionio for GLEAC, 2024 to 2025. [See the project](/work/gleac).*

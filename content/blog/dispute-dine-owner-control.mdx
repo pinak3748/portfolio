@@ -1,0 +1,61 @@
+---
+title: "Automating refund disputes with the owner in control"
+description: "How the templates, schedule, limits and log work in a tool that files disputes for restaurants."
+date: "2026-12-27"
+tags: ["Case study", "Product"]
+---
+
+You manage a restaurant, the shift is over, and there are refunds to go through. When a delivery app refunds a customer, it can charge the money back to you. Some of those refunds are fair. Others are for food that left your kitchen exactly as ordered.
+
+To dispute those you log into Uber Eats, then DoorDash, then Grubhub. In each one you find the order, pick a reason, write an explanation and submit it. Ionio's case study puts that at 10 to 12 hours a week, and says more than 75% of the disputes restaurants could win are never filed.
+
+We built [Dispute Dine](/work/dispute-dine) to do the filing. It checks each platform on a schedule, finds refunds that can still be disputed, and answers with a reply the restaurant has already saved.
+
+That reply goes out under the restaurant's name, though, so an owner would have a few questions first.
+
+## Who writes the words?
+
+You do. Each platform has its own templates, and a template has three parts: the refund reasons it covers, the option to pick from the platform's dropdown, and the text to send.
+
+DoorDash is a bit different. For most disputes there, your text is only used if you pick "Other reason". With any other option, the option is the whole dispute.
+
+One template has to be the default. You can't delete it in the editor, and until it exists the software skips that platform completely. When a refund comes up, it looks for a template that matches the reason and falls back to the default if there isn't one.
+
+The list of reasons grows as it runs. If a portal shows one we haven't seen before, it gets added, and you can write a proper reply for it.
+
+AI has one optional job here, which is rewording, and it's off to begin with. If you switch it on, GPT-4 gets the template text and is told to keep the meaning and the details. It doesn't see the order, and it has no say in which refunds get disputed. If the call fails, your original text goes out.
+
+![Diagram of one dispute: a scheduled check finds a refund, its reason is matched to a template the restaurant saved or to the default, the text can optionally be reworded by GPT-4, the dispute is filed through the owner's merchant account, and it is logged in the dispute table](/assets/blog/dispute-path.svg)
+
+## Can I stop it?
+
+Yes, but it won't ask you before each dispute. Saving a template is your approval, and from then on you control it with these:
+
+| Control | What it does |
+| --- | --- |
+| On/off switch | Works per platform, so you can stop one and leave the others running |
+| Schedule | Every few hours, days or weeks. It's once a day unless you change it |
+| Daily limit | Caps how many disputes go out per platform in 24 hours. Our team sets this one |
+| Reason check | On DoorDash, if the option in your template isn't in the dropdown, that dispute isn't submitted |
+
+A scheduler wakes up once an hour. Before it queues a run, it checks the switch, the default template and the time since the last run. The run itself doesn't check the switch again, so one that's already queued will finish after you press stop.
+
+## Is this allowed?
+
+None of the three platforms has an API for filing disputes, so the tool works through the owner's own merchant account. This kind of automation may fall outside the platforms' terms. The guide for owners says so up front, and it also says nobody can guarantee their account won't be affected.
+
+## How will I know what it did?
+
+Every dispute it files gets a row in one table with the platform, reason, amount, date and status, plus a link back to the order in the portal. A separate activity feed shows how many disputes each run raised and how many failed.
+
+On DoorDash and Uber Eats, later runs go back to pending disputes, read the platform's decision and mark them won or rejected.
+
+## If you're building something that speaks for people
+
+Spend time on the default reply. It gets sent for every case nobody planned for, and the software has no idea what happened in the kitchen. Only put things in it that the restaurant can stand behind every time.
+
+Save the exact text you send, too. Once a model is rewording things, the template can't tell you what the platform received.
+
+---
+
+*Built at Ionio. [See the project](/work/dispute-dine).*

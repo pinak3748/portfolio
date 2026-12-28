@@ -1,0 +1,92 @@
+---
+title: "Turning supplier research into a subscription product"
+description: "Where the product fits in a coaching business, how the search works, and how the email side was kept in step."
+date: "2026-12-27"
+tags: ["Case study", "Product"]
+---
+
+One of SupplierHQ's founders runs a coaching program that teaches people to sell expensive things online, like grills and fire pits. Before a student can sell one, a supplier has to accept them as a reseller. So they start searching. They find a brand, work out whether it's legitimate and whether it fits their store, then dig around for someone to contact. That takes three to seven minutes, and at the end they have one supplier.
+
+A hundred of them is somewhere between five and twelve hours of work, and the store hasn't sold anything yet.
+
+[SupplierHQ](/work/supplierhq) is that research done once and sold as a monthly subscription. We built it at Ionio in eight weeks.
+
+## Picking the problem
+
+The founders came to us with about half a dozen ideas. We placed each one at the point in the course where a student would need it, then compared how much it would help with how much work it would take.
+
+Supplier research won because every student had to do it, and had to do it before they could sell anything. A tool for a later stage would only have reached the people who got that far.
+
+## Where it fits in the business
+
+A course is sold once. After that, the business has to find a new student to make another sale. Software changes that, because the same student can keep paying for something they keep using.
+
+The coaching program already had the part most new products struggle with, which is people who have the problem and trust the person selling the answer. So the product was built around that relationship:
+
+- **The offer comes at the right time.** Someone who has just bought the course sees SupplierHQ as an upsell. Finding suppliers is the next thing they have to do, so the offer matches the task in front of them.
+- **There's a reason to stay.** Once a student has their suppliers, they could cancel. So the founders publish a weekly drop: one product niche, with a supplier list and notes on timing, such as snow plows before winter.
+- **New students arrive every month,** all with the same research ahead of them.
+
+It also gave the founders a second business that could be sold or run apart from the course.
+
+## The search behind the table
+
+You log in and see suppliers in rows. You can filter by category, product type, country and distributor, set a range for search demand, and export the ones you want. There are more than 700 product types across 29 categories, and a second view lists distributors and the brands each one carries.
+
+Each row has an average price, a price range, search demand, an average margin and a MAP policy status. MAP is the minimum advertised price, the lowest a brand lets its resellers advertise. With those side by side, a student can rule out a supplier before spending time on it.
+
+The hard part of a screen like this is that people combine filters in any order. Here's a made-up example of one search:
+
+```sql
+SELECT name, avg_price, margin, search_demand
+FROM suppliers
+WHERE product_type = 'fire-table'
+  AND has_map_policy = true
+  AND search_demand >= 500
+ORDER BY search_demand DESC
+LIMIT 10;
+```
+
+Without an index, the database reads every supplier to answer that. An index on product type and search demand together lets it jump to fire tables, already sorted by demand, and stop after ten. The order of the columns matters: exact matches go first and ranges go last. You can't index every combination, so you pick the ones people use.
+
+We used Redis, an in-memory cache, for the data people asked for most. It suits a launch, because new visitors tend to do the same few things: open the first page, then click a popular category. If those results are kept in memory, the database only sees the unusual searches. For this to work, the same filters picked in a different order have to count as the same search, so you sort them before using them as the cache key. Supplier data changes slowly, which makes it a good fit for caching.
+
+The target was results in under two seconds with thousands of people searching at once.
+
+In one version of the screen, price and search demand are open for every supplier, but margin and MAP show a padlock until you unlock that row. Your credit balance sits in the corner. So people can see what's in the database, and what they'd get, before they use a credit.
+
+The rest was plain: React on the front, Express behind it, Stripe for the subscriptions, and Docker on AWS. PostHog was in from the first day, so we could see which filters and pages people used and work on those.
+
+## The spec and the data were both unfinished
+
+When we started, there were rough wireframes, no database and no full list of requirements.
+
+We spent the first two weeks on proper wireframes and mockups, so the founders could react to a screen before we wrote the code for it. Then the supplier records and the search that ran over them were built in the same three weeks, along with accounts, billing and the email integration.
+
+The mockups didn't answer everything, so we made the remaining decisions as we built. Brad Milne, one of the co-founders, said later: "We could still get started knowing that you would help fill in the gaps on the way."
+
+## A paying customer shouldn't get the sales email
+
+The upsell only works if the emails around it make sense. The coaching program already ran its email through ActiveCampaign, an email marketing tool. It puts tags on each contact, and the tags decide which emails that person gets. SupplierHQ was sold to the same students, so it had to work with the same tags. If the two got out of step, someone could get emails that contradicted each other.
+
+There were four kinds to keep right: upsell, abandoned cart, purchase and cancellation. Each one is a different conversation. Someone who left at checkout needs a reminder, and someone who cancelled needs a reason to come back.
+
+![Diagram of the email setup: upsell, abandoned cart, purchase and cancellation tags all go into ActiveCampaign, which decides which emails a person gets](/assets/blog/email-tags.svg)
+
+If you're adding software to a business that already sends email, write the states down before you connect anything. Next to each one, put the tag that goes on and the tag that has to come off. It's easy to forget the second one. Someone who cancels and later comes back needs the purchase tag added and the cancellation tag removed, or they'll sit in both groups.
+
+## Black Friday set the schedule
+
+The launch date was November 25, Black Friday, with ads going out to people who had never heard of the product. If the site fell over, the ad money was wasted. If we were late, the next chance like it could be a year away.
+
+After two weeks of design and three of building, we kept two for fixes, load testing and final checks. The first users came in on November 22, three days before launch. The team stayed on call through the launch and fixed bugs as they came up. New features went in afterwards, and then we handed it over to the founders' own team.
+
+## If you know someone with an audience
+
+SupplierHQ has passed 1,000 paying users. The Black Friday ads were part of that launch, but so was a program full of students who already had the problem.
+
+If someone you know runs a course or a community, ask what every new member gets stuck on first. Then do that job by hand with a timer running. If it takes five minutes and they have to do it a hundred times, a table with good data in it may be all you need to build.
+
+---
+
+*Built at Ionio, with the founders of SupplierHQ. [See the project](/work/supplierhq).*

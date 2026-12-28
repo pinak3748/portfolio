@@ -1,3 +1,7 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { CaseStudyGallery } from "@/components/case-study-gallery";
 import { BookIcon, ListIcon, PenIcon, RedirectIcon } from "@/components/icons";
 import { JsonLd } from "@/components/json-ld";
@@ -10,10 +14,6 @@ import {
 } from "@/lib/case-studies";
 import { createStaggerCounter } from "@/lib/fade-in";
 import { absoluteUrl, createPageMetadata } from "@/lib/metadata";
-import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 
 export function generateStaticParams() {
   return getCompanies().flatMap((company) =>
@@ -229,9 +229,7 @@ export default async function WorkPage({
                           href={post.href}
                           className="flex min-w-0 items-center gap-2 rounded-md py-1.5 pr-1 -ml-1 pl-1 text-[0.9375rem] leading-6 text-gray-1200 no-underline transition-colors duration-160 ease-[var(--ease-out)] hover:bg-gray-100"
                         >
-                          <span className="min-w-0 flex-1 truncate">
-                            {post.title}
-                          </span>
+                          <span className="min-w-0 flex-1">{post.title}</span>
                           <span className="work-redirect shrink-0 text-gray-800">
                             <RedirectIcon />
                           </span>

@@ -61,7 +61,12 @@
           "title": "How We Built a Legal Tech Platform That Took a $7,000 Contract Down to Hours",
           "link": "https://www.ionio.ai/case-study/standard-draft-two-sided-contract-negotiation-platform-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "Negotiating an NDA by picking options",
+            "href": "/blog/standard-draft-nda-options"
+          }
+        ]
       },
       {
         "id": "education-org",
@@ -116,9 +121,14 @@
         ],
         "caseStudy": {
           "title": "How We Turned 1,000+ Unsearchable Documents Into Research That Answers in Seconds For a Non-Profit",
-          "link": "https://www.ionio.ai/education-org-ask-evidence-research-platform-ionio"
+          "link": "https://www.ionio.ai/case-study/education-org-ask-evidence-research-platform-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "How we built cited search over 1,000+ research documents",
+            "href": "/blog/ask-evidence-cited-research-search"
+          }
+        ]
       },
       {
         "id": "ctd-ai",
@@ -170,7 +180,12 @@
           "title": "From Agency Hours to SaaS Revenue In Five Weeks",
           "link": "https://www.ionio.ai/case-study/connect-the-doc-ai-seo-saas-platform-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "Handling failures when eight AI agents run at once",
+            "href": "/blog/ctdai-agent-failures"
+          }
+        ]
       },
       {
         "id": "gleac",
@@ -222,7 +237,12 @@
           "title": "How We 2x’d Intake for a 1,000-Person Expert Network: Onboarding Time Cut from an Hour to Under 10 Minutes",
           "link": "https://www.ionio.ai/case-study/gleac-ai-native-mentor-network-platform-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "Replacing a mentor application form with a voice interview",
+            "href": "/blog/gleac-voice-interview"
+          }
+        ]
       },
       {
         "id": "dispute-dine",
@@ -231,12 +251,12 @@
         "description": "Ionio built DisputeDine, a SaaS platform that automatically disputes fraudulent refund claims across DoorDash, Uber Eats, and Grubhub. Built in 8 weeks, it recovers ~$2,500 per location monthly while eliminating 10-12 hours of weekly manual work.",
         "features": [
           {
-            "name": "Undetectable Browser Automation",
-            "description": "Puppeteer-driven automation (with Selenium fallback) files disputes on platforms that have no dispute APIs. Randomized delays, natural mouse movements, and session persistence make it indistinguishable from a human so accounts don’t get flagged."
+            "name": "Scheduled Filing",
+            "description": "None of the three platforms has an API for filing disputes, so the software works through the restaurant’s own merchant account. It checks for new refunds on a schedule the owner sets, once a day by default."
           },
           {
-            "name": "2FA Interception System",
-            "description": "Intercepts platform 2FA verification codes via a controlled email inbox, parses them, and injects them into the waiting automation session within the 60-second expiry window, enabling logins without human intervention."
+            "name": "Owner Controls",
+            "description": "Owners write the reply templates and choose which refund reasons each one covers. They can switch any platform off, and every dispute is logged with its reason, amount, status and a link to the order."
           },
           {
             "name": "Dispute Intelligence Engine",
@@ -281,7 +301,12 @@
           "title": "Enabled Restaurants Clawback $2K-5K/Month Per Location",
           "link": "https://www.ionio.ai/case-study/dispute-dine-automatic-fradulent-dispute-refund-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "Automating refund disputes with the owner in control",
+            "href": "/blog/dispute-dine-owner-control"
+          }
+        ]
       },
       {
         "id": "supplierhq",
@@ -311,27 +336,27 @@
         ],
         "images": [
           {
-            "src": "/assets/case-study/supplier-hq/1.jpeg",
-            "width": 0,
-            "height": 0,
+            "src": "/assets/case-study/supplier-hq/1.png",
+            "width": 1080,
+            "height": 535,
             "alt": "Supplier search command center showing the verified supplier database with filters"
           },
           {
-            "src": "/assets/case-study/supplier-hq/2.jpeg",
-            "width": 0,
-            "height": 0,
+            "src": "/assets/case-study/supplier-hq/2.png",
+            "width": 1400,
+            "height": 665,
             "alt": "Smart filtering interface across 700+ product types with competitive-metric toggles"
           },
           {
-            "src": "/assets/case-study/supplier-hq/3.jpeg",
-            "width": 0,
-            "height": 0,
+            "src": "/assets/case-study/supplier-hq/3.png",
+            "width": 1400,
+            "height": 660,
             "alt": "Distributor database view toggling between suppliers and distributors"
           },
           {
-            "src": "/assets/case-study/supplier-hq/4.jpeg",
-            "width": 0,
-            "height": 0,
+            "src": "/assets/case-study/supplier-hq/4.png",
+            "width": 1400,
+            "height": 658,
             "alt": "Category search browsing 29 high-ticket niche categories"
           }
         ],
@@ -339,7 +364,12 @@
           "title": "From Idea to 1,000+ Paying Users In 8 Weeks",
           "link": "https://www.ionio.ai/case-study/supplierhq-automatic-supplier-research-engine-ionio"
         },
-        "blogs": []
+        "blogs": [
+          {
+            "title": "Turning supplier research into a subscription product",
+            "href": "/blog/supplierhq-supplier-database"
+          }
+        ]
       }
     ]
   }

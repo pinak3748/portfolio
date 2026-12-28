@@ -1,0 +1,86 @@
+---
+title: "Negotiating an NDA by picking options"
+description: "How a contract template stores a lawyer's knowledge, and what one checkbox changes in it."
+date: "2026-12-27"
+tags: ["Case study", "Engineering"]
+---
+
+Before two companies can talk about a deal, they usually sign a non-disclosure agreement (NDA). One side emails a Word file. It comes back edited, and a lawyer rereads all of it to see what's different. Between big companies, a routine contract can take a month this way.
+
+With [Standard Draft](/work/standard-draft), both companies open the same contract online. It starts from a neutral form, and they change it by picking options. By Ionio's numbers, a routine enterprise contract went from 31 days to about six hours.
+
+We started in 2022, before you could paste a contract into ChatGPT and ask for changes. What we had was the founder, Ryan Samii, a corporate lawyer who knew which points in an NDA get argued over and what a reasonable answer looks like.
+
+## Lawyers wanted the contract in front of them
+
+In the first wireframing session, Ryan told us lawyers won't work inside a questionnaire. They need to see the full text they're agreeing to. So the screen is split, with options on the left and the contract on the right.
+
+In the August 2022 prototype, the contract was an HTML page with named blanks. Each option carried some text and the name of its blank. A click saved the text under that name, and Mustache, a small templating library, filled in the page.
+
+It covered part of one section. Pick one of its options and the contract still says "I do not know what to put here", followed by a sad face. This kind of negotiation happens in private, so we had to learn it from Ryan.
+
+## One checkbox, five edits
+
+Take the clause that stops one company from poaching the other's people. The standard version only bans soliciting them, which means approaching them about a job. A checkbox called "Include restriction on hiring" changes the clause in five places:
+
+| Where | What gets added |
+| --- | --- |
+| Title | "No Hiring and" |
+| Main rule | "or actually hire" |
+| Exception for public job ads | "and hiring candidates who respond to such advertisements" |
+| Exception for recruiters | "and hiring candidates who respond to such recruiters" |
+| Exception for people who get in touch first | "and hiring" |
+
+The last three are easy to miss. If you ban hiring and leave the job ad exception alone, you can run the ad but you can't hire the person who answers it. A lawyer would fix that, so the checkbox does too.
+
+## The blanks have blanks inside them
+
+This is the stored clause, trimmed and with the names shortened. "Recipient" is the company being shown the confidential information.
+
+```text
+{{title_extra}}No Soliciting. {{duration}} Recipient shall not{{affiliates}}
+directly or indirectly solicit to be hired {{or_hire}}any Restricted Employee.
+This sub-section does not prohibit Recipient
+from{{ads}}{{recruiters}}{{contact}}.
+```
+
+The job ad exception that fills `{{ads}}` has its own blanks:
+
+```text
+{{letter}} advertising employment opportunities that are not targeted
+specifically at the Restricted Employees{{hiring_from_ads}}
+```
+
+So one click can fill a blank inside text another click put there. The wording on when a notice counts as delivered sits six levels deep. Mustache doesn't look inside the text it just filled in, so you have to run it again on the result until no blanks are left.
+
+![Diagram of one checkbox changing a clause: ticking "Include restriction on hiring" saves five pieces of text, two go straight into the No Soliciting clause, three go into its exceptions, and the exceptions fill blanks in the clause until none are left](/assets/blog/nda-one-checkbox.svg)
+
+Saving pieces by name also means clicks can come in any order. Tick the hiring box while the job ad exception is off, and its text just waits. Turn the exception on later and the hiring words are already there.
+
+The exceptions are lettered (A), (B) and (C). If someone removes (A), the next one has to take its letter, so `{{letter}}` is a blank too.
+
+## The full NDA has 285 options
+
+The full template is a JSON file of about 7,700 lines, with 182 radio buttons and 103 checkboxes across an intro and eight sections. There are also 33 notes for whoever is choosing. The one on soliciting says the default is 18 months and tells you to check that against how long the NDA itself lasts.
+
+Almost every piece of text is stored with the number of the option that wrote it. All five hiring edits say 370, so you can trace any of those phrases back to one checkbox.
+
+The finished platform could show the contract five ways: clean, marked up, your changes, the other side's changes, and the difference from the neutral form.
+
+## GPT-4 added one clause and dropped two
+
+In December 2023 we tested two ways for a model to edit the NDA. In the first, it rewrote a section's text. We asked it to add a clause about teaming up with competitors to a section that already had two. It sent back only the new clause. The other two were gone, including the one on soliciting.
+
+In the second, it got a cut-down version of the form and had to send back only the option to change. Asked for a mutual NDA, it answered with the ID of the "Mutual" option.
+
+If you're adding a model to a product like this, start with the second. It can still pick the wrong option, but you'll see which one, and the rest of the contract stays as it was.
+
+## Ask your expert what else changes
+
+If you're turning someone's expertise into software, pick one decision they make often and ask for every sentence that changes because of it, including the ones three paragraphs down.
+
+If the answer is usually one sentence, a page with blanks is enough. If it's five, give every piece of text a name and let pieces contain other pieces before you build any screens.
+
+---
+
+*Built at Ionio by the team working with Standard Draft, 2022 to 2024. [See the project](/work/standard-draft).*

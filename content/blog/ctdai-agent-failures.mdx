@@ -1,0 +1,64 @@
+---
+title: "Handling failures when eight AI agents run at once"
+description: "How we dealt with failed calls, slow jobs and agents that wait on each other."
+date: "2026-12-27"
+tags: ["Case study", "AI"]
+---
+
+At 10:45 on a Friday night, Nadeem, the founder of Connect the Doc, got an alert. Google had changed the permissions on an API key that was supposed to work only from his company's domain. The key had leaked, in effect: anyone could use it, and for about an hour somebody did. The alert is how we caught it that same night.
+
+He messaged us at 10:50, and five minutes later three of our engineers were on a call with him. The cause turned out to have nothing to do with our systems, but we were in the last stretch of building [CTDAI](/work/ctd-ai) for him, and most of what it reads comes through somebody else's service.
+
+That failure was easy to notice, because an alert went off and people picked up. When one agent out of eight fails, you can end up with a report that looks finished and has a hole in it.
+
+## Eight names on screen, a lot more jobs behind them
+
+Connect the Doc has helped dental practices get found on Google since 2011, and most of that SEO work was done by hand. CTDAI does it as software. You enter a clinic, and it reads the Google profile, reviews, website, rankings and nearby competitors, then works out what to fix and what to publish.
+
+We had five weeks to get it ready for a live demo at a trade show in March, so anything that didn't fit would have to be cut.
+
+On screen the work belongs to eight Scouts: Local, Review, Website, Content, Ranking, Competitor, Strategy and Listing. In the code, each name stands for several smaller jobs, many of them waiting on another company's API. A ranking check, for example, asks an outside provider where a clinic shows up on an 11 by 11 grid, with points half a mile apart. That's 121 positions per keyword, and it can take many minutes.
+
+## One failed call shouldn't throw away the other four
+
+When a clinic is added, a background job asks an SEO data provider five things at once: backlinks, backlink history, domain overview, keywords and a site audit.
+
+With JavaScript's `Promise.all`, one rejected call rejects the whole group. We used `Promise.allSettled`, which waits for all five and tells you how each one went. The job saves what arrived, and its log marks the main checks `ok` or `fail`.
+
+Scoring works the same way. The clinic gets six scores, for things like reviews and backlinks, each from its own model call. If one call throws, the other five are still saved.
+
+The catch with this approach is that the job counts as completed even with a piece missing, so the queue won't go back for it. If you do the same, record what's missing somewhere a person will see it.
+
+## Giving up too early can be worse than waiting
+
+At first we checked on a ranking grid every 10 seconds and gave up after 10 minutes. But giving up on our side didn't stop the run on theirs. The job would fail, the queue would retry it, and the retry could try to start a second run while the first was still going.
+
+On 3 March we made the job wait until the provider reported a final status, and made a retry look for an existing run before asking for a new one.
+
+With no time limit, though, a job can wait forever. The provider sometimes left a run marked "running" after its grid was done. Since November, if the grid points are there, we treat the run as finished.
+
+## Some agents have to wait for the others
+
+Recommendations need two things first: the clinic's own data and at least one competitor. They come from separate jobs, and either can finish first, so both call the same small function when they're done. It checks that the clinic job has completed and at least one competitor is saved. If not, it stops, and the other job calls it again later. If so, it queues the recommendations, with a job ID built from the clinic and that round of data collection. The queue ignores a repeated ID, so calling it twice still gives you one job.
+
+![Diagram of the ready check: the clinic job and the competitor job each call it when they finish; if something is missing it stops and waits for the other job's call, and if both are there it queues one recommendations job](/assets/blog/agents-ready-check.svg)
+
+The live scan, which a practice watches while its clinic is being read, had its own ordering problem when we rebuilt it in August. The ranking lookups run in parallel, but their results go into one database record. If two finish together, the second write can wipe out the first. So the lookups stay parallel and the writes wait in line.
+
+A keyword that fails there still gets marked as scanned. Otherwise the scan would never count as finished.
+
+## Five questions to ask about each agent
+
+CTDAI was live at the show in March, and some of the safety net came later. Since June, failed jobs in the competitor, writing and publishing queues post to Slack, with repeats held back for an hour.
+
+If you're running agents on services you don't own, answer these for each one:
+
+1. If it fails, what does the user see? "We couldn't check" and "you scored zero" should look different.
+2. If it's slow, does a retry start the work again or pick up the run already going?
+3. Who else needs its result, and what happens if it never arrives?
+4. Does another agent write to the same record?
+5. Who owns the API key, what's the spending limit, and who gets the alert on a Friday night?
+
+---
+
+*Built at Ionio, as part of the team working with Connect the Doc, 2026. [See the project](/work/ctd-ai).*
