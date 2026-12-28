@@ -1,4 +1,3 @@
-<!-- BEGIN:nextjs-agent-rules -->
 Yes. Looking at the current design, I’d make `AGENTS.md` **much more minimal**. The agent only needs the durable design principles and a few hard constraints. The current Work section should be removed entirely.
 
 # AGENTS.md
@@ -129,5 +128,12 @@ Every change should make the portfolio clearer, more polished, or easier to expl
 
 If something does not add meaningful value, do not add it.
 
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
