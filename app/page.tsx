@@ -71,7 +71,7 @@ const homeSchema = {
       url: absoluteUrl("/"),
       name: "Pinak Faldu",
       isPartOf: { "@id": `${absoluteUrl("/")}#website` },
-      about: { "@id": `${absoluteUrl("/")}#person` },
+      mainEntity: { "@id": `${absoluteUrl("/")}#person` },
     },
   ],
 };
