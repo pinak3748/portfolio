@@ -1,5 +1,13 @@
 [
   {
+    "id": "mobilekit",
+    "title": "MobileKit",
+    "description": "A Claude Code pipeline that takes a mobile app from idea to the App Store and Google Play.",
+    "stable": "Live",
+    "tags": ["Mobile", "Claude Code"],
+    "url": "https://mobilekit.co"
+  },
+  {
     "id": "agent-kit-site",
     "title": "Agent Kit",
     "description": "A production-ready landing page template for AI automation and agent-based products.",

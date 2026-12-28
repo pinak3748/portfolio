@@ -14,7 +14,7 @@ export type MobileAppBlogPost = {
 
 export type MobileApp = {
   id: string;
-  appStoreId: number;
+  appStoreId?: number;
   displayName: string;
   title: string;
   subtitle: string;
@@ -30,6 +30,8 @@ export type MobileApp = {
   price: string;
   minimumOsVersion: string;
   appStoreUrl: string;
+  /** Where the tile links until the app is live on the App Store. */
+  page?: string;
   playStoreUrl?: string;
   logo: string;
   screenshots: MobileAppScreenshot[];
