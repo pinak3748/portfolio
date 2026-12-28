@@ -27,6 +27,7 @@ export function formatBlogDate(date: string): string {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(parsed);
 }
 

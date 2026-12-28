@@ -7,7 +7,7 @@ import type { BookmarkItem } from "@/lib/bookmark-references";
 const INITIAL_VISIBLE = 12;
 const ALL_CATEGORY = "All";
 
-function pillClassName(active: boolean) {
+export function pillClassName(active: boolean) {
   return `inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[0.8125rem] leading-relaxed transition-colors duration-160 ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-1200 ${
     active
       ? "bg-gray-1200 text-gray-100"

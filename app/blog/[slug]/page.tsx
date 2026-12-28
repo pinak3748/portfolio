@@ -81,11 +81,11 @@ export default async function BlogPostPage({
       <main className="blog-detail">
         <div className="blog-detail-content mx-auto max-w-173 px-6 py-12 sm:py-24">
           <Link
-            href="/"
+            href="/blog"
             className="blog-back fade-in-item inline-block text-gray-1000 no-underline hover:text-gray-1200 hover:underline"
             style={stagger.next()}
           >
-            Home
+            All writing
           </Link>
 
           <header className="blog-header fade-in-item" style={stagger.next()}>
